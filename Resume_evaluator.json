@@ -1,0 +1,199 @@
+{
+  "name": "Resume_evaluator",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1df9w_jFpB0gIOY-K--bCfD913K3AgmTEdw4qY7pWtL0",
+          "mode": "list",
+          "cachedResultName": "deatails of resume",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1df9w_jFpB0gIOY-K--bCfD913K3AgmTEdw4qY7pWtL0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 892625708,
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1df9w_jFpB0gIOY-K--bCfD913K3AgmTEdw4qY7pWtL0/edit#gid=892625708"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b4eda116-d660-466f-84a2-5a4c5fffa5b9",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "Yq2lOl0wkISupGts",
+          "name": "Google Sheets Trigger account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json[\"  Upload Resume (PDF or DOCX)  \"].split(\"id=\")[1] }}\n",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        208,
+        0
+      ],
+      "id": "b5a636cc-87f7-4144-9c60-131dc4933dd8",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "v98dqebcG1qVrtzk",
+          "name": "Google Drive account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "161b732b-fbd3-4a00-bbc7-4c730b7f56f2",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.0-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.0-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an ATS (Applicant Tracking System) analyzer.\n\nCandidate Resume Text:\n{{$json[\"text\"]}}\n\nJob Role:\n{{$json[\"Job Role Applying For\"]}}\n\nYour tasks:\n\n1. Give ATS Score (0–100)\n2. Tell if candidate matches the job (YES or NO)\n3. List missing skills\n4. List strengths\n5. List weaknesses\n6. Recommend improvements for the resume\n7. Generate a clean final summary that can be emailed to the candidate\n\nReturn your result in this JSON format ONLY:\n\n{\n  \"ats_score\": \"\",\n  \"job_match\": \"\",\n  \"missing_skills\": [],\n  \"strengths\": [],\n  \"weaknesses\": [],\n  \"recommendations\": [],\n  \"email_summary\": \"\"\n}\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "237ce933-7597-4fa7-9795-971f11876390",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "jMlpULL11pY8QA1q",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Google Sheets Trigger').item.json['  Email ID  '] }}",
+        "subject": "Your ATS Resume Report",
+        "emailType": "text",
+        "message": "=Your ATS Resume Report\n\nATS Score: {{ $json.content.parts[0].text.match(/\"ats_score\":\\s*\"([^\"]+)\"/)[1] }}\nJob Match: {{ $json.content.parts[0].text.match(/\"job_match\":\\s*\"([^\"]+)\"/)[1] }}\n\nMissing Skills:\n{{ $json.content.parts[0].text.match(/\"missing_skills\":\\s*\\[(.*?)\\]/s)[1].replace(/\"/g,\"\").replace(/,/g,\"\\n- \") }}\n\nStrengths:\n{{ $json.content.parts[0].text.match(/\"strengths\":\\s*\\[(.*?)\\]/s)[1].replace(/\"/g,\"\").replace(/,/g,\"\\n- \") }}\n\nWeaknesses:\n{{ $json.content.parts[0].text.match(/\"weaknesses\":\\s*\\[(.*?)\\]/s)[1].replace(/\"/g,\"\").replace(/,/g,\"\\n- \") }}\n\nRecommendations:\n{{ $json.content.parts[0].text.match(/\"recommendations\":\\s*\\[(.*?)\\]/s)[1].replace(/\"/g,\"\").replace(/,/g,\"\\n- \") }}\n\n\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        976,
+        0
+      ],
+      "id": "1540514a-930d-41c8-b572-26b0c2d6dd6b",
+      "name": "Send a message",
+      "webhookId": "10dc180e-4a63-487a-87a9-64a14dcde61b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Iakpt6HmB9HKeBmB",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "91398bbc-6817-48f8-bfad-2df38112a447",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8785fdaac330ad3ed550ba7e62ff3205af47843deb4bea1353e2ab4d18af6a9c"
+  },
+  "id": "7FpgdlSlGI0TOwPg",
+  "tags": []
+}
